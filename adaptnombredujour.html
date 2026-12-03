@@ -185,6 +185,12 @@ svg .bead{animation:drop .5s ease-in;transform-box:fill-box}
 .cbrow{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:flex-end;margin:10px 0 16px}
 .cbrow.prev .kc{cursor:pointer}
 .cbtop{display:flex;align-items:center;justify-content:center;gap:30px}
+.cbreg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:min(20px,2.8vh);font-weight:700;color:#555}
+.cbreg .seg{margin:2px 0}
+.cbreg .seg button{font-size:min(19px,2.7vh);padding:min(7px,1vh) min(12px,1.5vw);min-width:2.2em}
+.cbreg .cbops button{font-size:min(26px,3.6vh);font-weight:800}
+.cbreg .cbhasard{font-size:min(20px,2.8vh);font-weight:700;background:#ffe48a}
+.cbregj{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:center;margin:8px 0 0}
 .cbcible{display:flex;flex-direction:column;align-items:center;font-size:20px;color:#a35c00;font-weight:700;gap:4px}
 .cbbtn{display:flex;flex-direction:column;gap:8px}
 .mini-b{border:none;border-radius:12px;background:#e9e6df;padding:8px 14px;font-size:19px}
@@ -288,7 +294,7 @@ const fmt=n=>n>=1000?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' '):String(n);
 function pop(e){if(!e)return;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}
 
 let N=null,cur=0,RUN=0,R=null,SPEED=1;const STOP={stop:1};
-const S={rect:true,money:'min',cbmode:'aides'};
+const S={rect:true,money:'min',cbmode:'aides',cbmax:20,cbops:['+','−']};
 try{Object.assign(S,JSON.parse(localStorage.getItem('nbjour-reglages')||'{}'));}catch(e){}
 function save(){try{localStorage.setItem('nbjour-reglages',JSON.stringify(S));}catch(e){}}
 
@@ -383,7 +389,8 @@ function cbSim(nums,sign){
   for(const m of M.sort((x,y)=>y.v-x.v)){const r={v:c.v-m.v,id:'r'+(rc++)};ops.push({a:c,b:m,op:'−',r});c=r;}
   return{ops,final:c,value:c.v,minus:M.length,score:aids*3-M.length*6-(P.length+M.length)};
 }
-function cbSolve(nums,T,mode){
+function cbSolve(nums,T,mode,neg){
+  if(neg===undefined) neg=true;
   const n=nums.length,ex=[];let best=null;const sg=new Array(n).fill(0);
   const rec=(i,val,np,neg)=>{
     if(i===n){if(!np||val<0)return;const d=Math.abs(val-T);
@@ -392,7 +399,7 @@ function cbSolve(nums,T,mode){
     if(neg){sg[i]=-1;rec(i+1,val-nums[i],np,neg);}sg[i]=0;
   };
   rec(0,0,0,false);
-  if(ex.length<3||mode==='court'){ex.length=0;rec(0,0,0,true);}
+  if(neg&&(ex.length<3||mode==='court')){ex.length=0;rec(0,0,0,true);}
   if(!ex.length)return[cbSim(nums,best.s)];
   const seen=new Set(),out=[];
   for(const s of ex){const key=nums.map((v,i)=>s[i]?s[i]*v:null).filter(x=>x!==null).sort((a,b)=>a-b).join(',');
@@ -401,12 +408,110 @@ function cbSolve(nums,T,mode){
   else out.sort((a,b)=>b.score-a.score);
   return out.slice(0,30);
 }
+/* ===== Le compte est bon : toutes les opérations ===== */
+const CB_MAXS=[10,20,50,69,100,1000,'plus'];
+function cbOps(){ return (S.cbops&&S.cbops.length)?S.cbops:['+','−']; }
+function cbAidOf(a,b){ if(a%10&&b%10&&a%10+b%10===10)return 'c10'; if(a===b)return 'dbl'; return null; }
+function cbSolveGen(nums,T,mode,ops){
+  const t0=performance.now(), budget=1200, sols=[], keys=new Set();
+  let best={d:Infinity,path:null,fin:null};
+  const pool0=nums.map((v,i)=>({v,id:'c'+i}));
+  nums.forEach((v,i)=>{ if(v===T&&!sols.length){ sols.push({path:[],fin:pool0[i]}); } const d=Math.abs(v-T); if(d<best.d) best={d,path:[],fin:pool0[i]}; });
+  let stop=false;
+  const dfs=(pool,path,maxD)=>{
+    if(stop) return;
+    if(performance.now()-t0>budget){ stop=true; return; }
+    if(path.length===maxD) return;
+    for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++){
+      let A=pool[i],B=pool[j]; if(A.v<B.v){ const t=A;A=B;B=t; }
+      const cands=[];
+      if(ops.includes('+')) cands.push(['+',A.v+B.v]);
+      if(ops.includes('−')&&A.v>B.v) cands.push(['−',A.v-B.v]);
+      if(ops.includes('×')&&B.v>1) cands.push(['×',A.v*B.v]);
+      if(ops.includes('÷')&&B.v>1&&A.v%B.v===0) cands.push(['÷',A.v/B.v]);
+      for(const [op,r] of cands){
+        if(r>99999) continue;
+        const R={v:r,id:'r'+path.length};
+        const np=path.concat([{a:A,b:B,op,r:R,aid:op==='+'?cbAidOf(A.v,B.v):null}]);
+        const d=Math.abs(r-T);
+        if(d===0){ const key=np.map(o=>o.a.v+o.op+o.b.v).join('|');
+          if(!keys.has(key)){ keys.add(key); sols.push({path:np,fin:R}); if(sols.length>=40){ stop=true; return; } } continue; }
+        if(d<best.d) best={d,path:np,fin:R};
+        const rest=pool.filter((_,q)=>q!==i&&q!==j); rest.push(R);
+        dfs(rest,np,maxD);
+        if(stop) return;
+      }
+    }
+  };
+  if(!sols.length){
+    for(let D=1;D<=Math.min(5,nums.length-1)&&!stop;D++){
+      dfs(pool0,[],D);
+      if(sols.length){ const minL=Math.min(...sols.map(s=>s.path.length)); if(sols.length>=6||D>minL) break; }
+    }
+  }
+  const mk=s=>{ const ops2=s.path, aids=ops2.filter(o=>o.aid).length, autres=ops2.filter(o=>o.op!=='+').length;
+    return {ops:ops2,final:s.fin,value:s.fin.v,minus:autres,score:aids*3-autres*2-ops2.length}; };
+  if(!sols.length) return [mk({path:best.path||[],fin:best.fin||pool0[0]})];
+  const out=sols.map(mk);
+  if(mode==='court') out.sort((a,b)=>(a.ops.length-b.ops.length)||(a.minus-b.minus)||(b.score-a.score));
+  else out.sort((a,b)=>(b.score-a.score)||(a.ops.length-b.ops.length));
+  return out.slice(0,30);
+}
+function cbResoudre(nums,T,mode){
+  const ops=cbOps();
+  if(ops.includes('+')&&!ops.includes('×')&&!ops.includes('÷')) return cbSolve(nums,T,mode,ops.includes('−'));
+  return cbSolveGen(nums,T,mode,ops);
+}
+const rndI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function cbHasard(){
+  for(let essai=0;essai<60;essai++){ if(cbHasard1(essai===59)) return; }
+}
+function cbHasard1(dernier){
+  const M=S.cbmax||20, ops=cbOps();
+  let nums=[], lo, hi;
+  if(M==='plus'){ nums=ops.includes('×')?[rndI(1,10),rndI(1,10),rndI(2,10),rndI(2,10),[25,50,75,100][rndI(0,3)],rndI(1,9)*100]:[rndI(1,10),rndI(2,10),rndI(1,9)*10,rndI(1,9)*100,rndI(1,9)*100,rndI(1,5)*1000]; lo=1000; hi=9999; }
+  else if(M===1000){ nums=[rndI(1,10),rndI(1,10),rndI(2,10),rndI(1,9)*10,[25,50,75,100][rndI(0,3)],rndI(1,9)*100]; lo=100; hi=999; }
+  else if(M<=20){ for(let i=0;i<5;i++) nums.push(rndI(1,M<=10?9:Math.min(10,M))); if(M===20) nums.push(rndI(10,20)); lo=M<=10?3:8; hi=M; }
+  else{ for(let i=0;i<4;i++) nums.push(rndI(1,10)); nums.push(rndI(1,Math.floor(M/10))*10); nums.push(rndI(10,Math.floor(M/2))); lo=Math.floor(M/3); hi=M; }
+  let T=null;
+  for(let t=0;t<3000&&T===null;t++){
+    const k=rndI(2,Math.min(4,nums.length)), pick=nums.slice().sort(()=>Math.random()-.5).slice(0,k);
+    let v=pick[0], ok=true;
+    for(let q=1;q<k;q++){ const b=pick[q], cand=[];
+      if(ops.includes('+')) cand.push(v+b);
+      if(ops.includes('−')&&v>b) cand.push(v-b);
+      if(ops.includes('×')&&b>1&&v>1) cand.push(v*b);
+      if(ops.includes('÷')&&b>1&&v%b===0) cand.push(v/b);
+      if(!cand.length){ ok=false; break; } v=cand[rndI(0,cand.length-1)]; }
+    if(ok&&v>=lo&&v<=hi&&!nums.includes(v)) T=v;
+  }
+  if(T===null){ if(!dernier) return false; T=Math.min(hi,Math.max(lo,nums[0]+nums[1])); }
+  CB.nums=nums.sort((a,b)=>a-b); CB.target=T; CB.phase='play'; CB.sol=0;
+  go(cur);
+  return true;
+}
+function cbReglagesHTML(){
+  const M=S.cbmax||20, ops=cbOps();
+  return `<div class="cbreg"><span>Nombres jusqu'à</span><div class="seg cbmax">${CB_MAXS.map(m=>`<button data-max="${m}" class="${String(m)===String(M)?'on':''}">${m==='plus'?'1 000 et plus':m===1000?'1 000':m}</button>`).join('')}</div></div>
+   <div class="cbreg"><span>Opérations</span><div class="seg cbops">${['+','−','×','÷'].map(o=>`<button data-op="${o}" class="${ops.includes(o)?'on':''}">${o}</button>`).join('')}</div>
+   <button class="mini-b cbhasard">🎲 Au hasard</button></div>`;
+}
+function cbReglagesBrancher(root){
+  root.querySelectorAll('.cbmax button').forEach(b=>b.onclick=()=>{ const m=b.dataset.max; S.cbmax=m==='plus'?'plus':+m; save(); root.querySelectorAll('.cbmax button').forEach(x=>x.classList.toggle('on',x===b)); });
+  root.querySelectorAll('.cbops button').forEach(b=>b.onclick=()=>{ let ops=cbOps().slice(); const o=b.dataset.op;
+    if(ops.includes(o)){ if(ops.length===1) return; ops=ops.filter(x=>x!==o); } else ops.push(o);
+    S.cbops=['+','−','×','÷'].filter(x=>ops.includes(x)); save(); b.classList.toggle('on',S.cbops.includes(o));
+    if(CB.phase==='play'){ CB.sol=0; go(cur); } });
+  root.querySelectorAll('.cbhasard').forEach(b=>b.onclick=cbHasard);
+}
+
 function cbInput(ex){
   let s='';const isT=CB.phase==='target';
   ex.classList.add('inp');
   ex.innerHTML=`<h2 class="t">🎯 Le compte est bon</h2><div class="cbin">
    <div class="cbL"><div class="cbaff"></div><div class="cbmsg"></div><div class="pad sm"></div></div>
    <div class="cbR"><div class="q">${isT?'Quel nombre faut-il trouver ?':'Maîtresse, quels sont les nombres ?'}</div>
+   ${cbReglagesHTML()}
    <div class="cbact"></div>
    <div style="font-size:min(20px,2.8vh);color:#666">${isT?'Les cartes :':'Les cartes (toucher une carte pour l\'enlever) :'}</div>
    <div class="cbrow prev"></div></div></div>`;
@@ -420,7 +525,7 @@ function cbInput(ex){
       if(isT){CB.target=v;CB.phase='play';CB.sol=0;go(cur);return;}
       if(CB.nums.length>=12){msg.textContent='12 cartes au maximum.';return;}
       CB.nums.push(v);s='';prev();}
-    else if(s.length<3)s=(s+t).replace(/^0(\d)/,'$1');
+    else if(s.length<4)s=(s+t).replace(/^0(\d)/,'$1');
     aff.textContent=s;};
   ['7','8','9','4','5','6','1','2','3','⌫','0','OK'].forEach(t=>{const b=h('button',t==='OK'?'ok':t==='⌫'?'del':null,t==='OK'?(isT?'OK':'Ajouter'):t);b.onclick=()=>press(t);$('.pad',ex).appendChild(b);});
   if(isT){
@@ -434,6 +539,7 @@ function cbInput(ex){
     act.append(b1,b2);
   }
   prev();
+  cbReglagesBrancher(ex);
   return{ready:false,input:press};
 }
 
@@ -754,16 +860,18 @@ render(ex,aide){
    <div class="cbtop"><div class="cbcible">🎯 Nombre à trouver${cbCard(CB.target,'t','target')}</div>
    <div class="cbbtn"><button class="mini-b" data-a="edit">✏️ Changer les nombres</button><button class="mini-b" data-a="alt" style="display:none">🔄 Autre solution</button>
    <div class="seg cbmode"><button data-m="aides" class="${S.cbmode!=='court'?'on':''}">💡 Avec les aides</button><button data-m="court" class="${S.cbmode==='court'?'on':''}">⚡ La plus courte</button></div></div></div>
+   <div class="cbregj">${cbReglagesHTML()}</div>
    <div class="cbrow">${CB.nums.map((v,i)=>cbCard(v,'c'+i)).join('')}</div>
    <div class="cbcalc"></div><div class="phrase"></div>`;
   $('[data-a=edit]',ex).onclick=()=>{CB.phase='nums';go(cur);};
   ex.querySelectorAll('.cbmode button').forEach(b=>b.onclick=()=>{S.cbmode=b.dataset.m;save();CB.sol=0;go(cur);});
+  cbReglagesBrancher(ex);
   const alt=$('[data-a=alt]',ex);alt.onclick=()=>{CB.sol++;correction();};
   return{ready:true,aide,row:$('.cbrow',ex),calc:$('.cbcalc',ex),ph:$('.phrase',ex),alt};
 },
 async solve(k,R){
   if(!R.ready)return;
-  const sols=cbSolve(CB.nums,CB.target,S.cbmode),sol=sols[CB.sol%sols.length];
+  const sols=cbResoudre(CB.nums,CB.target,S.cbmode),sol=sols[CB.sol%sols.length];
   const card=id=>R.row.querySelector(`[data-id="${id}"]`)||R.calc.querySelector(`[data-id="${id}"]`);
   await k.wait(300);
   for(const o of sol.ops){
