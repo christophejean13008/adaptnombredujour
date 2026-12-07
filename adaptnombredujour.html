@@ -171,7 +171,21 @@ svg .bead{animation:drop .5s ease-in;transform-box:fill-box}
 /* ---------- 9 Le compte est bon ---------- */
 .kc{position:relative;height:124px;width:var(--w);flex:0 0 auto;border:3px solid #4d6c99;border-radius:12px;
   background:#fff repeating-linear-gradient(to bottom,#fff 0,#fff 14px,#c3cddd 14px,#c3cddd 15.5px)}
-.kc.d1{--w:70px}.kc.d2{--w:124px}.kc.d3{--w:166px}
+.kc.d1{--w:70px}.kc.d2{--w:124px}.kc.d3{--w:166px}.kc.d4{--w:206px}
+.kc.mini.d4{--w:124px}.kc.mid.d4{--w:min(160px,20vh)}
+.kc.xl{height:var(--h);width:calc(var(--h)*var(--k));background:#fff repeating-linear-gradient(to bottom,#fff 0,#fff calc(var(--h)/8 - 2px),#c3cddd calc(var(--h)/8 - 2px),#c3cddd calc(var(--h)/8));border-width:calc(var(--h)/40);border-radius:calc(var(--h)/12)}
+.kc.xl.d1{--k:.62}.kc.xl.d2{--k:1.05}.kc.xl.d3{--k:1.4}.kc.xl.d4{--k:1.78}
+.kc.xl span{font-size:calc(var(--h)*.44);bottom:calc(50% - var(--h)/40)}
+.kc.xl::after{height:calc(var(--h)/60)}
+#cbVue{position:fixed;inset:0;z-index:80;background:#F4F8FC;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:2vh 2vw}
+#cbVue[hidden]{display:none}
+#cbVue .vt{font-size:4vh;font-weight:700;color:#a35c00;margin-bottom:1vh;text-align:center}
+#cbVue .vcible{display:flex;flex-direction:column;align-items:center}
+#cbVue .vcartes{display:flex;flex-wrap:wrap;gap:2.2vh 2.4vw;justify-content:center;align-items:flex-end;max-width:96vw}
+#cbVue .vbtn{position:fixed;right:1.5vw;bottom:1.5vh;display:flex;gap:10px}
+#cbVue .vbtn button{font:inherit;font-size:min(20px,2.8vh);border:none;border-radius:12px;padding:8px 14px;background:#e9e6df;cursor:pointer}
+#cbVue .vbtn .vcorr{background:#2b86d6;color:#fff;font-weight:700}
+.cbecran{background:#7B4FC9!important;color:#fff;font-weight:700}
 .kc::after{content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:#6f86ab}
 .kc.d2::before,.kc.d3::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:#c3cddd}
 .kc span{position:absolute;left:0;right:0;bottom:calc(50% - 3px);text-align:center;font-size:52px;line-height:.8;color:#3d5a85;font-weight:400;z-index:1}
@@ -362,7 +376,7 @@ function sock(x,y,s,rot){
 
 /* ================= Le compte est bon : outils ================= */
 const CB={nums:[],target:null,phase:'nums',sol:0};
-const cbCard=(v,id,cls)=>`<div class="kc ${cls||''} d${Math.min(3,String(v).length)}" data-id="${id}"><span>${v}</span></div>`;
+const cbCard=(v,id,cls)=>`<div class="kc ${cls||''} d${Math.min(4,String(v).length)}" data-id="${id}"><span>${v}</span></div>`;
 const tf=a=>`<span class="tf">${[...Array(10)].map((_,i)=>`<i class="${i<a?'a':''}"></i>`).join('')}</span>`;
 const AIDE_CB=`<h3>💡 Les aides</h3>
 <div class="cbh">Les compléments à 10</div>
@@ -506,6 +520,17 @@ function cbReglagesBrancher(root){
   root.querySelectorAll('.cbhasard').forEach(b=>b.onclick=cbHasard);
 }
 
+function cbVueOuvrir(){
+  let v=document.getElementById('cbVue');
+  if(!v){ v=document.createElement('div'); v.id='cbVue'; document.body.appendChild(v); }
+  const n=CB.nums.length, h=n<=6?26:n<=8?21:n<=10?17:14;
+  v.innerHTML=`<div class="vcible"><div class="vt">🎯 Le nombre à trouver</div><div style="--h:34vh">${cbCard(CB.target,'','target xl')}</div></div>
+    <div class="vcartes" style="--h:${h}vh">${CB.nums.map(x=>cbCard(x,'','xl')).join('')}</div>
+    <div class="vbtn"><button class="vret">✕ Retour</button><button class="vcorr">✨ Correction</button></div>`;
+  v.hidden=false;
+  v.querySelector('.vret').onclick=()=>{ v.hidden=true; };
+  v.querySelector('.vcorr').onclick=()=>{ v.hidden=true; correction(); };
+}
 function cbInput(ex){
   let s='';const isT=CB.phase==='target';
   ex.classList.add('inp');
@@ -859,12 +884,13 @@ render(ex,aide){
   if(CB.phase!=='play'||CB.target==null||CB.nums.length<1)return cbInput(ex);
   ex.innerHTML=`<h2 class="t">Le compte est bon</h2>
    <div class="cbtop"><div class="cbcible">🎯 Nombre à trouver${cbCard(CB.target,'t','target')}</div>
-   <div class="cbbtn"><button class="mini-b" data-a="edit">✏️ Changer les nombres</button><button class="mini-b" data-a="alt" style="display:none">🔄 Autre solution</button>
+   <div class="cbbtn"><button class="mini-b cbecran" data-a="vue">📺 Écran des élèves</button><button class="mini-b" data-a="edit">✏️ Changer les nombres</button><button class="mini-b" data-a="alt" style="display:none">🔄 Autre solution</button>
    <div class="seg cbmode"><button data-m="aides" class="${S.cbmode!=='court'?'on':''}">💡 Avec les aides</button><button data-m="court" class="${S.cbmode==='court'?'on':''}">⚡ La plus courte</button></div></div></div>
    <div class="cbregj">${cbReglagesHTML()}</div>
    <div class="cbrow">${CB.nums.map((v,i)=>cbCard(v,'c'+i)).join('')}</div>
    <div class="cbcalc"></div><div class="phrase"></div>`;
   $('[data-a=edit]',ex).onclick=()=>{CB.phase='nums';go(cur);};
+  $('[data-a=vue]',ex).onclick=cbVueOuvrir;
   ex.querySelectorAll('.cbmode button').forEach(b=>b.onclick=()=>{S.cbmode=b.dataset.m;save();CB.sol=0;go(cur);});
   cbReglagesBrancher(ex);
   const alt=$('[data-a=alt]',ex);alt.onclick=()=>{CB.sol++;correction();};
@@ -908,6 +934,7 @@ STEPS.concat([{ico:'📋',name:'Fiche complète'}]).forEach((s,i)=>{const b=h('b
 const P2=STEPS.length+1;
 const stepOf=i=>i===P2?CBSTEP:STEPS[i];
 function go(i){
+  {const v=document.getElementById('cbVue'); if(v) v.hidden=true;}
   stopAnim();cur=Math.max(0,Math.min(P2,i));
   const p2=cur===P2;
   document.body.classList.toggle('p2',p2);
@@ -926,6 +953,7 @@ function go(i){
   fitAll();
 }
 async function correction(){
+  {const v=document.getElementById('cbVue'); if(v) v.hidden=true;}
   if(cur===STEPS.length)return;
   go(cur);const k=makeCtx(false);
   try{await stepOf(cur).solve(k,R);}catch(e){if(e!==STOP)console.error(e);}
