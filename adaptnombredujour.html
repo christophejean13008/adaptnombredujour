@@ -169,14 +169,15 @@ svg .bead{animation:drop .5s ease-in;transform-box:fill-box}
 .tn.sm{font-size:44px}.tn.sm td{height:70px}.tn.sm th,.tn.sm td{width:90px}
 
 /* ---------- 9 Le compte est bon ---------- */
-.kc{position:relative;height:124px;width:var(--w);flex:0 0 auto;border:3px solid #4d6c99;border-radius:12px;
-  background:#fff repeating-linear-gradient(to bottom,#fff 0,#fff 14px,#c3cddd 14px,#c3cddd 15.5px)}
+:root{--cap:.72;--bd:.2}
+.kc{--fs:52px;--L:calc(var(--fs)*var(--cap)/2);position:relative;height:124px;width:var(--w);flex:0 0 auto;border:3px solid #4d6c99;border-radius:12px;
+  background:linear-gradient(to bottom,transparent calc(50% - .75px),#c3cddd calc(50% - .75px),#c3cddd calc(50% + .75px),transparent calc(50% + .75px)) 0 50%/100% var(--L) repeat-y #fff}
 .kc.d1{--w:70px}.kc.d2{--w:124px}.kc.d3{--w:166px}.kc.d4{--w:206px}
 .kc.mini.d4{--w:124px}.kc.mid.d4{--w:min(160px,20vh)}
-.kc.xl{height:var(--h);width:calc(var(--h)*var(--k));background:#fff repeating-linear-gradient(to bottom,#fff 0,#fff calc(var(--h)/8 - 2px),#c3cddd calc(var(--h)/8 - 2px),#c3cddd calc(var(--h)/8));border-width:calc(var(--h)/40);border-radius:calc(var(--h)/12)}
+.kc.xl{--fs:calc(var(--h)*.44);height:var(--h);width:calc(var(--h)*var(--k));border-width:calc(var(--h)/40);border-radius:calc(var(--h)/12)}
 .kc.xl.d1{--k:.62}.kc.xl.d2{--k:1.05}.kc.xl.d3{--k:1.4}.kc.xl.d4{--k:1.78}
-.kc.xl span{font-size:calc(var(--h)*.44);bottom:calc(50% - var(--h)/40)}
-.kc.xl::after{height:calc(var(--h)/60)}
+.kc.xl span{}
+.kc.xl::after{height:calc(var(--h)/60);top:calc(50% - var(--h)/120)}
 #cbVue{position:fixed;inset:0;z-index:80;background:#F4F8FC;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:2vh 2vw}
 #cbVue[hidden]{display:none}
 #cbVue .vt{font-size:4vh;font-weight:700;color:#a35c00;margin-bottom:1vh;text-align:center}
@@ -188,10 +189,10 @@ svg .bead{animation:drop .5s ease-in;transform-box:fill-box}
 .cbecran{background:#7B4FC9!important;color:#fff;font-weight:700}
 .kc::after{content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:#6f86ab}
 .kc.d2::before,.kc.d3::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:#c3cddd}
-.kc span{position:absolute;left:0;right:0;bottom:calc(50% - 3px);text-align:center;font-size:52px;line-height:.8;color:#3d5a85;font-weight:400;z-index:1}
-.kc.mini{height:76px;background:#fff repeating-linear-gradient(to bottom,#fff 0,#fff 8.5px,#c3cddd 8.5px,#c3cddd 9.5px)}
+.kc span{position:absolute;left:0;right:0;bottom:calc(50% - var(--fs)*var(--bd));text-align:center;font-size:var(--fs);line-height:1;white-space:nowrap;color:#3d5a85;font-weight:400;z-index:1}
+.kc.mini{--fs:32px;height:76px}
 .kc.mini.d1{--w:42px}.kc.mini.d2{--w:76px}.kc.mini.d3{--w:100px}
-.kc.mini span{font-size:32px;bottom:calc(50% - 2px)}
+
 .kc.used{opacity:.22;transform:scale(.92);transition:.4s}
 .kc.res{border-color:var(--g);border-width:4px}
 .kc.target{border-color:var(--o);border-width:6px}
@@ -220,9 +221,9 @@ svg .bead{animation:drop .5s ease-in;transform-box:fill-box}
 .cbin .q{font-size:min(32px,4.5vh);font-weight:700}
 .cbaff{font-size:min(70px,9vh);line-height:1.25;font-weight:700;min-width:240px;min-height:1.25em;text-align:center;background:#fff;border:4px solid var(--y);border-radius:20px}
 .cbR .cbrow{justify-content:flex-start;margin:0;flex:1;align-content:flex-start;overflow:hidden}
-.kc.mid{height:min(96px,12vh);background:#fff repeating-linear-gradient(to bottom,#fff 0,#fff calc(min(96px,12vh)/8 - 1.5px),#c3cddd calc(min(96px,12vh)/8 - 1.5px),#c3cddd calc(min(96px,12vh)/8))}
+.kc.mid{--fs:min(42px,5.4vh);height:min(96px,12vh)}
 .kc.mid.d1{--w:min(56px,7vh)}.kc.mid.d2{--w:min(96px,12vh)}.kc.mid.d3{--w:min(128px,16vh)}
-.kc.mid span{font-size:min(42px,5.4vh)}
+
 .cbcible.mid-t{flex-direction:row;font-size:min(26px,3.6vh);gap:14px}
 .cbmsg{font-size:19px;color:var(--r);min-height:1.2em}
 .pad.sm{grid-template-columns:repeat(3,min(88px,11vh));gap:min(8px,1vh)}
@@ -520,6 +521,18 @@ function cbReglagesBrancher(root){
   root.querySelectorAll('.cbhasard').forEach(b=>b.onclick=cbHasard);
 }
 
+function cbMesurerPolice(){
+  try{
+    const sp=document.createElement('div'); sp.className='kc d1'; sp.style.cssText='position:absolute;left:-999px;top:0'; sp.innerHTML='<span>0</span>'; document.body.appendChild(sp);
+    const ff=getComputedStyle(sp.querySelector('span')).fontFamily; sp.remove();
+    const c=document.createElement('canvas').getContext('2d'); c.font='400 200px '+ff;
+    const m=c.measureText('0123456789');
+    const cap=m.actualBoundingBoxAscent/200, A=m.fontBoundingBoxAscent/200, D=m.fontBoundingBoxDescent/200;
+    if(cap>.4&&cap<1) document.documentElement.style.setProperty('--cap',cap.toFixed(4));
+    if(A>0&&D>=0) document.documentElement.style.setProperty('--bd',((1-(A+D))/2+D).toFixed(4));
+  }catch(e){}
+}
+cbMesurerPolice(); try{ document.fonts.ready.then(cbMesurerPolice); }catch(e){}
 function cbVueOuvrir(){
   let v=document.getElementById('cbVue');
   if(!v){ v=document.createElement('div'); v.id='cbVue'; document.body.appendChild(v); }
